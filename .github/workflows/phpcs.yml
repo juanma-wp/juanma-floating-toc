@@ -19,15 +19,12 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '7.4'
+          php-version: '8.3'
           coverage: none
-          tools: cs2pr
+          tools: composer:v2, cs2pr
 
-      - name: Install PHPCS and WordPress Coding Standards
-        run: |
-          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
-          composer global require --dev "wp-coding-standards/wpcs:^3.1" "dealerdirect/phpcodesniffer-composer-installer:^1.0"
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
 
       - name: Run PHPCS
-        run: |
-          "$(composer global config home --quiet)/vendor/bin/phpcs" -q --standard=WordPress --extensions=php --ignore=vendor,node_modules --report=checkstyle . | cs2pr
+        run: composer lint -- --report=checkstyle | cs2pr

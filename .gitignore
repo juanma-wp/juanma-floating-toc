@@ -12,6 +12,7 @@ Thumbs.db
 /node_modules/
 .phpcs.cache
 .phpunit.result.cache
+.phpstan-cache
 /coverage/
 
 # Environment and secrets

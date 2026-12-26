@@ -1,34 +1,45 @@
 # Branch protection for `main`
 
-Do not apply this yet. The open stack merges into `main` from pull requests whose bases do not have these checks. Pull request #3 targets `main`, and `main` does not yet run Plugin Check, the size budget, or the changelog gate. Turning protection on now would block that merge.
-
-Apply this after the stack is on `main` (release, stylesheet, tests, CI, Plugin Check, and quality gates).
+Do not apply this from an automation unless a maintainer asks. This file documents the intended protection. Live GitHub settings are changed only by running the command below.
 
 ## Settings
 
 - Required status checks, and the branch must be up to date before merging (`strict: true`).
 - One approving review.
-- Review from Code Owners (`require_code_owner_reviews: true`). `.github/CODEOWNERS` assigns `@juanma-wp`.
 - Block force pushes.
 - Block deletion of `main`.
-- Linear history is off. Set `required_linear_history` to `true` in the command below if you want it.
-- Admins are not exempt (`enforce_admins: true`), so the rules above apply to everyone.
+- Linear history is off.
+- Admins are not exempt (`enforce_admins: true`).
 
 Required check names, exactly as they appear in Actions (the job `name`, not the workflow name):
 
 - `PHPCS (WordPress Coding Standards)`
+- `PHPStan`
 - `PHP 7.4 / WordPress 6.3`
-- `PHP 8.3 / WordPress 7.1`
+- `PHP 8.3 / WordPress 7.2`
 - `Playwright`
 - `Plugin Check`
+- `Semgrep`
+- `Gitleaks`
 - `Size budget`
 - `Changelog`
+- `Architecture docs`
 
 `Changelog` is reported on pull requests. It passes when no plugin code changed, and when the pull request has the `no-changelog` label.
+
+`Architecture docs` fails when structure or sensitive paths change without updating `docs/ARCHITECTURE.md` or adding an ADR, unless the pull request has the `skip-architecture-docs` label.
+
+The latest PHPUnit job name changed from `PHP 8.3 / WordPress 7.1` to `PHP 8.3 / WordPress 7.2`. Update the required check when applying this protection.
 
 ## Command
 
 Run this from a checkout of the repository, as someone who can administer it. It replaces the protection rule on `main`.
+
+```bash
+bin/protect-branch juanma-wp/juanma-floating-toc
+```
+
+That script is equivalent to:
 
 ```bash
 gh api \
@@ -40,19 +51,23 @@ gh api \
   "required_status_checks": {
     "strict": true,
     "checks": [
-      {"context": "PHPCS (WordPress Coding Standards)", "app_id": 15368},
-      {"context": "PHP 7.4 / WordPress 6.3", "app_id": 15368},
-      {"context": "PHP 8.3 / WordPress 7.1", "app_id": 15368},
-      {"context": "Playwright", "app_id": 15368},
-      {"context": "Plugin Check", "app_id": 15368},
-      {"context": "Size budget", "app_id": 15368},
-      {"context": "Changelog", "app_id": 15368}
+      {"context": "PHPCS (WordPress Coding Standards)"},
+      {"context": "PHPStan"},
+      {"context": "PHP 7.4 / WordPress 6.3"},
+      {"context": "PHP 8.3 / WordPress 7.2"},
+      {"context": "Playwright"},
+      {"context": "Plugin Check"},
+      {"context": "Semgrep"},
+      {"context": "Gitleaks"},
+      {"context": "Size budget"},
+      {"context": "Changelog"},
+      {"context": "Architecture docs"}
     ]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "required_approving_review_count": 1,
-    "require_code_owner_reviews": true,
+    "require_code_owner_reviews": false,
     "dismiss_stale_reviews": false
   },
   "restrictions": null,
@@ -63,4 +78,6 @@ gh api \
 EOF
 ```
 
-`app_id` 15368 is GitHub Actions. `required_linear_history` is `false`. Change that one field to `true` to require a linear history.
+Use `bin/protect-branch juanma-wp/juanma-floating-toc --ruleset` to create a repository ruleset instead of classic branch protection.
+
+Create the `skip-architecture-docs` label before relying on that opt-out.

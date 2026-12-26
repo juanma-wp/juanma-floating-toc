@@ -18,6 +18,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Register the option and the settings screen.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_action( 'admin_init', array( $this, 'register_setting' ) );
@@ -28,7 +30,7 @@ class AFTOC_Settings {
 	/**
 	 * Default option values.
 	 *
-	 * @return array
+	 * @return array{min_sections: int, max_level: int, label: string, floating: bool, hide_manual: bool, post_types: string[], disable_css: bool}
 	 */
 	public function defaults() {
 		return array(
@@ -45,14 +47,23 @@ class AFTOC_Settings {
 	/**
 	 * Merged settings.
 	 *
-	 * @return array
+	 * @return array{min_sections: int, max_level: int, label: string, floating: bool, hide_manual: bool, post_types: string[], disable_css: bool}
 	 */
 	public function get() {
 		$stored = get_option( self::OPTION, array() );
 		if ( ! is_array( $stored ) ) {
 			$stored = array();
 		}
-		return array_merge( $this->defaults(), $stored );
+		$merged = array_merge( $this->defaults(), $stored );
+		return array(
+			'min_sections' => (int) $merged['min_sections'],
+			'max_level'    => (int) $merged['max_level'],
+			'label'        => (string) $merged['label'],
+			'floating'     => (bool) $merged['floating'],
+			'hide_manual'  => (bool) $merged['hide_manual'],
+			'post_types'   => array_values( array_map( 'strval', (array) $merged['post_types'] ) ),
+			'disable_css'  => (bool) $merged['disable_css'],
+		);
 	}
 
 	/**
@@ -72,6 +83,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Register the option with the Settings API.
+	 *
+	 * @return void
 	 */
 	public function register_setting() {
 		register_setting(
@@ -103,6 +116,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Settings section help text.
+	 *
+	 * @return void
 	 */
 	public function render_section() {
 		echo '<p>' . esc_html__( 'The table of contents is generated when the content is rendered. It is not stored in the post.', 'juanma-floating-toc' ) . '</p>';
@@ -112,7 +127,7 @@ class AFTOC_Settings {
 	 * Sanitize options.
 	 *
 	 * @param mixed $input Raw submission.
-	 * @return array
+	 * @return array{min_sections: int, max_level: int, label: string, floating: bool, hide_manual: bool, post_types: string[], disable_css: bool}
 	 */
 	public function sanitize( $input ) {
 		$defaults = $this->defaults();
@@ -149,7 +164,7 @@ class AFTOC_Settings {
 	/**
 	 * Public post types that can show a TOC.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function available_post_types() {
 		$types = get_post_types(
@@ -163,13 +178,15 @@ class AFTOC_Settings {
 			if ( 'attachment' === $name ) {
 				continue;
 			}
-			$out[ $name ] = $object->labels->singular_name;
+			$out[ $name ] = (string) $object->labels->singular_name;
 		}
 		return $out;
 	}
 
 	/**
 	 * Add the settings page.
+	 *
+	 * @return void
 	 */
 	public function register_menu() {
 		add_options_page(
@@ -184,8 +201,8 @@ class AFTOC_Settings {
 	/**
 	 * Settings link on the Plugins screen.
 	 *
-	 * @param array $links Existing links.
-	 * @return array
+	 * @param string[] $links Existing links.
+	 * @return string[]
 	 */
 	public function action_links( $links ) {
 		$url = admin_url( 'options-general.php?page=aftoc' );
@@ -198,6 +215,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Render the settings page.
+	 *
+	 * @return void
 	 */
 	public function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -214,6 +233,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Minimum headings field.
+	 *
+	 * @return void
 	 */
 	public function field_min_sections() {
 		$value = (int) $this->get_param( 'min_sections' );
@@ -223,6 +244,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Heading levels field.
+	 *
+	 * @return void
 	 */
 	public function field_max_level() {
 		$value   = (int) $this->get_param( 'max_level' );
@@ -240,6 +263,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Default title field.
+	 *
+	 * @return void
 	 */
 	public function field_label() {
 		$value = (string) $this->get_param( 'label' );
@@ -249,6 +274,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Floating copy checkbox.
+	 *
+	 * @return void
 	 */
 	public function field_floating() {
 		$checked = (bool) $this->get_param( 'floating' );
@@ -258,6 +285,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Hide manual TOC checkbox.
+	 *
+	 * @return void
 	 */
 	public function field_hide_manual() {
 		$checked = (bool) $this->get_param( 'hide_manual' );
@@ -267,6 +296,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Post types field.
+	 *
+	 * @return void
 	 */
 	public function field_post_types() {
 		$selected = (array) $this->get_param( 'post_types' );
@@ -280,6 +311,8 @@ class AFTOC_Settings {
 
 	/**
 	 * Disable CSS checkbox.
+	 *
+	 * @return void
 	 */
 	public function field_disable_css() {
 		$checked = (bool) $this->get_param( 'disable_css' );

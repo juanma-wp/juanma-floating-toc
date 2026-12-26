@@ -32,6 +32,8 @@ class AFTOC_Assets {
 
 	/**
 	 * Hook enqueue.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ) );
@@ -39,6 +41,8 @@ class AFTOC_Assets {
 
 	/**
 	 * Enqueue assets when a TOC may appear.
+	 *
+	 * @return void
 	 */
 	public function enqueue() {
 		if ( ! aftoc()->toc->is_enabled() ) {
@@ -55,20 +59,22 @@ class AFTOC_Assets {
 
 		if ( ! $disable_css ) {
 			$css_path = AFTOC_DIR . 'assets/css/toc.css';
+			$css_ver  = filemtime( $css_path );
 			wp_enqueue_style(
 				'aftoc-toc',
 				plugins_url( 'assets/css/toc.css', AFTOC_FILE ),
 				array(),
-				(string) filemtime( $css_path )
+				false === $css_ver ? AFTOC_VERSION : (string) $css_ver
 			);
 		}
 
 		$js_path = AFTOC_DIR . 'assets/js/toc.js';
+		$js_ver  = filemtime( $js_path );
 		wp_enqueue_script(
 			'aftoc-toc',
 			plugins_url( 'assets/js/toc.js', AFTOC_FILE ),
 			array(),
-			(string) filemtime( $js_path ),
+			false === $js_ver ? AFTOC_VERSION : (string) $js_ver,
 			array(
 				'strategy'  => 'defer',
 				'in_footer' => true,
