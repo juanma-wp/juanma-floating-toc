@@ -1,0 +1,21 @@
+name: Architecture docs
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  architecture-docs:
+    name: Architecture docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check architecture docs
+        env:
+          NO_ARCHITECTURE_DOCS: ${{ contains(github.event.pull_request.labels.*.name, 'skip-architecture-docs') && '1' || '0' }}
+        run: bash bin/check-architecture-docs.sh "${{ github.event.pull_request.base.sha }}"

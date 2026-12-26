@@ -32,6 +32,8 @@ class AFTOC_Toc {
 
 	/**
 	 * Hook block filters.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		add_filter( 'render_block', array( $this, 'mark_manual' ), 10, 2 );
@@ -86,8 +88,8 @@ class AFTOC_Toc {
 	/**
 	 * Mark or remove hand-written TOCs so they can be hidden.
 	 *
-	 * @param string $content Block HTML.
-	 * @param array  $block   Parsed block.
+	 * @param string               $content Block HTML.
+	 * @param array<string, mixed> $block   Parsed block.
 	 * @return string
 	 */
 	public function mark_manual( $content, $block ) {
@@ -95,7 +97,7 @@ class AFTOC_Toc {
 			return $content;
 		}
 
-		$name = isset( $block['blockName'] ) ? $block['blockName'] : '';
+		$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
 
 		$removed = array( 'telex/floating-toc-link', 'core/table-of-contents' );
 		/**
@@ -125,7 +127,7 @@ class AFTOC_Toc {
 
 		if ( 'core/list' === $name ) {
 			preg_match_all( '/<a\s[^>]*href="([^"]*)"[^>]*>/i', $content, $matches );
-			$links = isset( $matches[0] ) ? $matches[0] : array();
+			$links = $matches[0];
 			if ( count( $links ) < 3 ) {
 				return $content;
 			}
@@ -152,12 +154,12 @@ class AFTOC_Toc {
 	/**
 	 * Add ids to headings, build the TOC, and insert it into post content.
 	 *
-	 * @param string $content Block HTML.
-	 * @param array  $block   Parsed block.
+	 * @param string               $content Block HTML.
+	 * @param array<string, mixed> $block   Parsed block.
 	 * @return string
 	 */
 	public function render( $content, $block ) {
-		if ( 'core/post-content' !== ( isset( $block['blockName'] ) ? $block['blockName'] : '' ) ) {
+		if ( 'core/post-content' !== ( isset( $block['blockName'] ) ? (string) $block['blockName'] : '' ) ) {
 			return $content;
 		}
 		if ( ! $this->is_enabled() ) {
@@ -181,10 +183,10 @@ class AFTOC_Toc {
 		$used    = array_fill_keys( $id_matches[1], true );
 		$entries = array();
 
-		$content = preg_replace_callback(
+		$rewritten = preg_replace_callback(
 			$pattern,
 			function ( $heading ) use ( &$used, &$entries ) {
-				$attrs = isset( $heading[2] ) ? $heading[2] : '';
+				$attrs = array_key_exists( 2, $heading ) ? (string) $heading[2] : '';
 				if ( str_contains( $attrs, 'aftoc-manual' ) ) {
 					return $heading[0];
 				}
@@ -215,6 +217,9 @@ class AFTOC_Toc {
 			},
 			$content
 		);
+		if ( is_string( $rewritten ) ) {
+			$content = $rewritten;
+		}
 
 		$top_level = 0;
 		foreach ( $entries as $entry ) {
@@ -250,18 +255,19 @@ class AFTOC_Toc {
 		if ( preg_match( '/<(?:ul|ol|h[1-6])\\b[^>]*aftoc-manual/', $content, $manual, PREG_OFFSET_CAPTURE ) ) {
 			$at = $manual[0][1];
 		} else {
-			preg_match( '/<h[2-4]\\b[^>]*\\sid="' . preg_quote( $entries[0]['id'], '/' ) . '"/', $content, $first, PREG_OFFSET_CAPTURE );
+			$first_id = isset( $entries[0]['id'] ) ? (string) $entries[0]['id'] : '';
+			preg_match( '/<h[2-4]\\b[^>]*\\sid="' . preg_quote( $first_id, '/' ) . '"/', $content, $first, PREG_OFFSET_CAPTURE );
 			$at = $first ? $first[0][1] : 0;
 		}
 
-		return substr( $content, 0, $at ) . $toc . substr( $content, $at );
+		return substr( $content, 0, (int) $at ) . $toc . substr( $content, (int) $at );
 	}
 
 	/**
 	 * Build the nav markup.
 	 *
-	 * @param array $entries TOC entries.
-	 * @param int   $post_id Post ID.
+	 * @param array<int, array{id?: string, level?: int, text?: string}> $entries TOC entries.
+	 * @param int                                                        $post_id Post ID.
 	 * @return string
 	 */
 	private function build_markup( $entries, $post_id ) {
@@ -275,23 +281,25 @@ class AFTOC_Toc {
 		$sub      = false;
 
 		foreach ( $entries as $entry ) {
-			$link = '<a href="#' . esc_attr( $entry['id'] ) . '">';
-			if ( 2 === (int) $entry['level'] ) {
+			$entry_id    = isset( $entry['id'] ) ? (string) $entry['id'] : '';
+			$entry_level = isset( $entry['level'] ) ? (int) $entry['level'] : 2;
+			$entry_text  = isset( $entry['text'] ) ? (string) $entry['text'] : '';
+			$link        = '<a href="#' . esc_attr( $entry_id ) . '">';
+			if ( 2 === $entry_level ) {
 				$items .= ( $sub ? '</ol>' : '' ) . ( $open ? '</li>' : '' );
 				$sub    = false;
 				$open   = true;
 				++$n;
 				$items .= '<li class="aftoc__item is-h2">' . $link
 					. '<span class="aftoc__num" aria-hidden="true">' . esc_html( sprintf( '%02d', $n ) ) . '</span>'
-					. '<span class="aftoc__label">' . esc_html( $entry['text'] ) . '</span></a>';
+					. '<span class="aftoc__label">' . esc_html( $entry_text ) . '</span></a>';
 			} else {
 				if ( $open && ! $sub ) {
 					$items .= '<ol class="aftoc__sub">';
 					$sub    = true;
 				}
-				$level  = (int) $entry['level'];
-				$items .= '<li class="aftoc__item is-h' . $level . '">' . $link
-					. '<span class="aftoc__label">' . esc_html( $entry['text'] ) . '</span></a></li>';
+				$items .= '<li class="aftoc__item is-h' . $entry_level . '">' . $link
+					. '<span class="aftoc__label">' . esc_html( $entry_text ) . '</span></a></li>';
 			}
 		}
 		$items .= ( $sub ? '</ol>' : '' ) . ( $open ? '</li>' : '' );
@@ -308,7 +316,8 @@ class AFTOC_Toc {
 	 * @return string
 	 */
 	private function plain_text( $html ) {
-		return trim( preg_replace( '/\\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) ) );
+		$collapsed = preg_replace( '/\\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) );
+		return trim( is_string( $collapsed ) ? $collapsed : '' );
 	}
 
 	/**

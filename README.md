@@ -180,12 +180,11 @@ Requirements for contributing code:
 
 PHP coding style follows the [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/). GitHub Actions runs PHPCS, PHPUnit, and Playwright on pushes and pull requests to `main`. See [Testing](#testing).
 
-To run PHPCS locally:
+To run PHPCS and PHPStan locally:
 
 ```bash
-composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
-composer global require --dev "wp-coding-standards/wpcs:^3.1" "dealerdirect/phpcodesniffer-composer-installer:^1.0"
-$(composer global config home --quiet)/vendor/bin/phpcs --standard=WordPress --extensions=php --ignore=vendor,node_modules .
+composer install
+composer check
 ```
 
 `.distignore` lists files that should be left out of a release zip (Git metadata, GitHub Actions, Playground blueprints, WordPress.org preview assets, and other development files). The plugin’s WordPress.org readme is `readme.txt`. See [Live demo](#live-demo) for Playground commands.
@@ -200,15 +199,15 @@ composer install-tests
 composer test
 ```
 
-To match the versions in `readme.txt`, install the suite for WordPress 6.3 (Requires at least, with PHP 7.4) or 7.1 (Tested up to). If that database already exists, the installer asks before replacing it:
+To match the versions in `readme.txt`, install the suite for WordPress 6.3 (Requires at least, with PHP 7.4) or 7.2 (Tested up to). If that database already exists, the installer asks before replacing it:
 
 ```bash
 yes | WP_INSTALL_TESTS_SKIP_UPDATE_CHECK=true bash bin/install-wp-tests.sh wordpress_test wp wp 127.0.0.1 6.3
-yes | WP_INSTALL_TESTS_SKIP_UPDATE_CHECK=true bash bin/install-wp-tests.sh wordpress_test wp wp 127.0.0.1 7.1
+yes | WP_INSTALL_TESTS_SKIP_UPDATE_CHECK=true bash bin/install-wp-tests.sh wordpress_test wp wp 127.0.0.1 7.2
 composer test
 ```
 
-GitHub Actions runs those two combinations: PHP 7.4 with WordPress 6.3, and PHP 8.3 with WordPress 7.1.
+GitHub Actions runs those two combinations: PHP 7.4 with WordPress 6.3, and PHP 8.3 with WordPress 7.2.
 
 Playwright drives a real WordPress site with the plugin active. `npm run test:e2e` boots it through the Playground CLI (no Docker), installs Twenty Twenty-Five and Twenty Twenty-Four, and checks the side column, the wide-block layout, the mobile panel, the active heading, anchor jumps, and screenshots of the in-content TOC, the column, and the open panel on both themes.
 

@@ -9,6 +9,7 @@
 /.phpcs.xml.dist
 /phpcs.xml
 /phpcs.xml.dist
+/phpstan.neon
 /phpunit.xml
 /phpunit.xml.dist
 /tests
@@ -25,8 +26,15 @@
 /blob-report
 /.cursor
 /.pressshipignore
+/.semgrep
 /build
 /.vscode
 /.idea
 /playground
 /.wordpress-org
+/docs
+/phpstan-stubs
+/AGENTS.md
+/CLAUDE.md
+/SECURITY.md
+/README.md

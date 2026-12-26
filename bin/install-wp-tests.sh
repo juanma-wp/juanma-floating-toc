@@ -29,16 +29,32 @@ WP_CORE_DIR=${WP_CORE_DIR-$TMPDIR/wordpress}
 WP_CORE_FILE="$WP_CORE_DIR"/wp-settings.php
 
 download() {
-    if command -v curl > /dev/null 2>&1; then
-        curl -L -s "$1" > "$2";
-        return $?
-    elif command -v wget > /dev/null 2>&1; then
-        wget -nv -O "$2" "$1"
-        return $?
-    else
-        echo -e "${RED}Error: Neither curl nor wget is installed.${RESET}"
-        exit 1
-    fi
+	local url="$1"
+	local dest="$2"
+	local attempt=1
+	local max_attempts=4
+
+	while [ "$attempt" -le "$max_attempts" ]; do
+		if command -v curl > /dev/null 2>&1; then
+			if curl -f -L -s "$url" > "$dest"; then
+				return 0
+			fi
+		elif command -v wget > /dev/null 2>&1; then
+			if wget -nv -O "$dest" "$url"; then
+				return 0
+			fi
+		else
+			echo -e "${RED}Error: Neither curl nor wget is installed.${RESET}"
+			exit 1
+		fi
+
+		echo -e "${YELLOW}Warning: Download failed for ${url} (attempt ${attempt}/${max_attempts}).${RESET}"
+		attempt=$((attempt + 1))
+		sleep $((attempt * 2))
+	done
+
+	echo -e "${RED}Error: Could not download ${url}.${RESET}"
+	return 1
 }
 
 check_for_updates() {
@@ -232,6 +248,10 @@ install_test_suite() {
 		fi
 
 		download "https://raw.githubusercontent.com/WordPress/wordpress-develop/${ref}/wp-tests-config-sample.php" "$WP_TESTS_DIR"/wp-tests-config.php
+		if ! grep -q "WP_TESTS_DOMAIN" "$WP_TESTS_DIR"/wp-tests-config.php; then
+			echo -e "${RED}Error: Downloaded wp-tests-config.php is not the WordPress sample config.${RESET}"
+			exit 1
+		fi
 		# remove all forward slashes in the end
 		while [[ $WP_CORE_DIR == */ ]]; do
 			WP_CORE_DIR=${WP_CORE_DIR%/}

@@ -71,6 +71,9 @@ No.
 
 == Changelog ==
 
+= Unreleased =
+* Development and release packaging only. The release zip no longer includes README.md. Front-end behavior is unchanged.
+
 = 1.0.3 =
 * Rename the plugin to Juanma Floating TOC. The WordPress.org slug, text domain, main file, and release folder are now `juanma-floating-toc`. Developer hooks, the `aftoc_` prefix, CSS classes, and the `aftoc_settings` option are unchanged, so existing settings are kept.
 

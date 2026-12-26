@@ -23,6 +23,5 @@ jobs:
         uses: wordpress/plugin-check-action@v1
         with:
           build-dir: build/juanma-floating-toc
-          # Errors fail the job. Warnings stay visible and do not fail it.
-          ignore-warnings: true
+          ignore-warnings: false
           include-experimental: false
